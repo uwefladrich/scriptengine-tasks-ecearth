@@ -10,6 +10,7 @@ from monitoring.nemo_timeseries import (
     NemoGlobalMeanYearMeanTimeseries,
     NemoGlobalSumYearMeanTimeseries,
     NemoYearMeanTimeseries,
+    NemoMOCYearMeanTimeseries,
 )
 
 
@@ -90,6 +91,23 @@ def test_nemo_year_mean_timeseries_working(tmp_path):
         "varname": "tdenit",
     }
     year_mean_ts = NemoYearMeanTimeseries(init)
+    year_mean_ts.run(init)
+    out_cube = iris.load_cube(init["dst"])
+    assert out_cube.shape == (1,)
+    assert out_cube.coord().has_bounds()
+    assert out_cube.cell_methods == (
+        iris.coords.CellMethod("mean", coords="time", intervals="1 year"),
+    )
+
+def test_nemo_moc_timeseries_working(tmp_path):
+    init = {
+        "src": ["./tests/testdata/NEMO_1m_diaptr3d_2000-2000.nc"], 
+        "dst": str(tmp_path / "test.nc"),
+        "varname": "msftyz",
+        "moc_lat": 45.0,
+        "nbasin": 1,
+    }
+    year_mean_ts = NemoMOCYearMeanTimeseries(init)
     year_mean_ts.run(init)
     out_cube = iris.load_cube(init["dst"])
     assert out_cube.shape == (1,)

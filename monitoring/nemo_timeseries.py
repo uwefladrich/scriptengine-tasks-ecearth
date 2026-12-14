@@ -155,3 +155,39 @@ class NemoYearMeanTimeseries(NemoTimeseries):
         dst = Path(self.getarg("dst", context))
         self.check_file_extension(dst)
         self.save(annual_mean, dst)
+
+class NemoMOCYearMeanTimeseries(NemoTimeseries):
+    
+    def __init__(self, arguments):
+        NemoMOCYearMeanTimeseries.check_arguments(arguments)
+        super().__init__(arguments)
+
+    @timed_runner
+    def run(self, context):
+        var_data = self._load_input(context)
+        # default, max at 26.5N in Atlantic (AMOC)
+        moc_lat = self.getarg("moc_lat", context, default=26.5)
+        nbasin = self.getarg("nbasin", context, default=1)
+        moc = helpers.nemo.compute_moc_timeseries(
+            var_data, moc_lat, nbasin, iris.analysis.MAX
+        )
+
+        annual_mean = helpers.cubes.compute_annual_mean(moc)
+
+        annual_mean.cell_methods = (
+            iris.coords.CellMethod("mean", coords="time", intervals="1 year"),
+            )
+
+        long_name = "Overturning streamfunction at %2.1f" % (moc_lat,)
+        var_name = "Overturning streamfunction"
+        comment = f"Max of {long_name} / **{var_name}** at %2.1f" % (moc_lat,)
+
+        annual_mean = helpers.cubes.set_metadata(
+            annual_mean,
+            title=f"{long_name} (annual mean)",
+            comment=comment,
+        )
+
+        dst = Path(self.getarg("dst", context))
+        self.check_file_extension(dst)
+        self.save(annual_mean, dst)

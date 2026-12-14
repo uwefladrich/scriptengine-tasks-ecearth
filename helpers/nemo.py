@@ -105,3 +105,28 @@ def compute_global_aggregate(cube, domain, grid, operation: WeightedAggregator):
             weights="cell_size",
         )
     return global_aggregate
+
+def compute_moc_timeseries(cube, moc_lat, nbasin, operation):
+    """
+    Compute MOC timeseries from diaptr3d output from NEMO
+    """
+    # remove the len-1 x dimension
+    cube = iris.util.squeeze(cube)
+    # we need to access basin coordinate by its var_name, not long_name
+    basin_coord = cube.coord(var_name="basin")
+    basin_dim = cube.coord_dims(basin_coord)[0]
+    basin_idx = int(np.where(basin_coord.points == nbasin)[0][0])
+    idx = [slice(None)] * cube.ndim
+    idx[basin_dim] = basin_idx
+    cube = cube[tuple(idx)]
+    # find j point nearest to the chosen latitude
+    lat_coord = cube.coord("latitude")
+    lat_dim = cube.coord_dims(lat_coord)[0]
+    lat_idx = int(np.abs(lat_coord.points[:] - moc_lat).argmin())
+    idx = [slice(None)] * cube.ndim
+    idx[lat_dim] = lat_idx
+    cube_lat = cube[tuple(idx)]
+    # operation along depth at that latitude -> time series 
+    depth_coord = cube.coord(var_name="depthw")
+    moc = cube_lat.collapsed(depth_coord, operation)
+    return moc
