@@ -109,7 +109,6 @@ def test_nemo_moc_timeseries_working(tmp_path):
     }
     year_mean_ts = NemoMOCYearMeanTimeseries(init)
     year_mean_ts.run(init)
-    print("file: ", init["dst"])
     out_cube = iris.load_cube(init["dst"])
     assert out_cube.cell_methods == (
         iris.coords.CellMethod("mean", coords="time", intervals="1 year"),
