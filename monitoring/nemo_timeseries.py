@@ -167,10 +167,16 @@ class NemoMOCYearMeanTimeseries(NemoTimeseries):
         var_data = self._load_input(context)
         # default, max at 26.5N in Atlantic (AMOC)
         moc_lat = self.getarg("moc_lat", context, default=26.5)
-        nbasin = self.getarg("nbasin", context, default=1)
+        nbasin = self.getarg("nbasin", context, default=2)
         dstname = self.getarg("dstname", context, default="amoc26")
+        minmax = self.getarg("minmax", context, default="max")
+        # choose min at 30S for AABW cell
+        if minmax == "min": 
+            operation = iris.analysis.MIN
+        else: 
+            operation = iris.analysis.MAX
         moc = helpers.nemo.compute_moc_timeseries(
-            var_data, moc_lat, nbasin, iris.analysis.MAX
+            var_data, moc_lat, nbasin, operation
         )
         
         annual_mean = helpers.cubes.compute_annual_mean(moc)
@@ -183,7 +189,7 @@ class NemoMOCYearMeanTimeseries(NemoTimeseries):
         long_name = "Overturning streamfunction at %2.1f degN" % (moc_lat,)
         annual_mean.long_name = long_name
         var_name = "Overturning streamfunction"
-        comment = f"Max of {long_name} / **{var_name}** at %2.1f" % (moc_lat,)
+        comment = f"{minmax} of {long_name} / **{var_name}** at %2.1f" % (moc_lat,)
 
         annual_mean = helpers.cubes.set_metadata(
             annual_mean,
