@@ -27,6 +27,12 @@ _meta_dict = {
         "new_unit": "1e6 km2",
         "old_unit": "m2",
     },
+    "snvolu": {
+        "long_name": "Snow volume", 
+        "var_name" : "snvol", 
+        "new_unit": "1e3 km3", 
+        "old_unit": "m3",
+    },
 }
 
 
@@ -103,7 +109,15 @@ class Si3HemisSumMonthMeanTimeseries(Timeseries):
 
         # sivolu and siarea do not have units assigned, we need to add them manually
         this_leg_summed.units = cf_units.Unit(_meta_dict[varname]["old_unit"])
-        this_leg_summed.standard_name = _meta_dict[varname]["standard_name"]
+        # snvolu does not have standard_name in output. Skip if it does not exist
+        try: 
+            this_leg_summed.standard_name = _meta_dict[varname]["standard_name"]
+        except: 
+            self.log_warning(
+                (
+                    f"Could not find standard_name for {varname}; leaving empty..."
+                )
+            )
         this_leg_summed.convert_units(_meta_dict[varname]["new_unit"])
         this_leg_summed.long_name = (
             f"{long_name} {helpers.dates.month_name(month)} {hemisphere}"
