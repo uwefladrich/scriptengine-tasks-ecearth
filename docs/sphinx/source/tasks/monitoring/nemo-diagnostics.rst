@@ -74,6 +74,43 @@ If it is, e.g., six months long, the task will compute the six month global mean
         domain: "{{rundir}}/domain.nc"
         varname: qt_oce
 
+NemoMOCYearMeanTimeseries
+=========================
+
+| Diagnostic Type: Time Series 
+| Mapped to: ``ece.mon.nemo_moc_year_mean_timeseries``
+
+This processing task computes the maximum or minimum of the overturning stream function (``msftyz``) along the depth coordinate at a selected latitude. 
+The result is a time series of overturning magnitude. 
+The default is to calculate AMOC magnitude as maximum of Atlantic stream function at 26.5 degrees north. 
+
+If NEMO is run with the ``subbasins.nc`` file the ``basin`` coordinate will have five indices (Global, Atlantic, Pacific, Indian, Indo-Pacific). 
+If the monitoring tries to access the ``basin`` coordinate out of bounds, it will default to the global basin, 
+i.e. if NEMO was run without ``subbasins.nc``, computing AMOC in ``basin=2`` (Atlantic) will throw a warning and use the global basin. 
+
+**Required arguments** 
+
+* ``varname``: Variable name for overturning streamfunction. Typically ``msftyz``. 
+* ``src``: A list of strings containing paths to the desired NEMO output files. This list can be manually entered or (often better) created by the ``find`` task.
+* ``dst``: A string ending in ``.nc``. This is where the diagnostic will be saved.
+
+**Optional arguments** 
+
+* ``moc_lat``: Latitude to compute maximum/minimum at (degrees north). Default: 26.5.
+* ``nbasin``: Index for basin. 1=Global, 2=Atlantic, 3=Pacific, 4=Indian, 5=Indo-Pacific. Default: 2 (Atlantic)
+* ``dstname``: Name of output variable. Default: amoc26
+* ``minmax``: Compute min or max along depth coordinate. Default: max. 
+
+:: 
+    # Compute magnitude of AABW cell at 26.5N in Atlantic basin
+    - ece.mon.nemo_moc_year_mean_timeseries: 
+        src: "{{diaptr3d file}}"
+        dst: "{{mondir}}/aabw26_year_mean_timeseries.nc"
+        varname: msftyz
+        moc_lat: 26.5
+        minmax: min 
+        nbasin: 2
+        dstname: aabw26 
 
 NemoYearMeanTimeseries
 ================================
