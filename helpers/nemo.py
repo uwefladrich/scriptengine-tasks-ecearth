@@ -110,11 +110,15 @@ def compute_moc_timeseries(cube, moc_lat, nbasin, operation):
     """
     Compute MOC timeseries from diaptr3d output from NEMO
     """
-    # remove the len-1 x dimension
-    cube = iris.util.squeeze(cube)
     # we need to access basin coordinate by its var_name, not long_name
     basin_coord = cube.coord(var_name="basin")
     basin_dim = cube.coord_dims(basin_coord)[0]
+    # default to basin=1 (global) if nbasin exceeds basin coord max
+    # If NEMO is run without the subbasins.nc file, there will only be 
+    # one basin. Global works for AMOC in a pinch. 
+    if nbasin > basin_coord.points.max(): 
+        print(f"Warning: basin index %d exceeds basin coordinate bounds. Using nbasin=1 (global)" % (nbasin,))
+        nbasin = 1
     basin_idx = int(np.where(basin_coord.points == nbasin)[0][0])
     idx = [slice(None)] * cube.ndim
     idx[basin_dim] = basin_idx
@@ -122,11 +126,13 @@ def compute_moc_timeseries(cube, moc_lat, nbasin, operation):
     # find j point nearest to the chosen latitude
     lat_coord = cube.coord("latitude")
     lat_dim = cube.coord_dims(lat_coord)[0]
-    lat_idx = int(np.abs(lat_coord.points[:] - moc_lat).argmin())
+    lat_idx = int(np.abs(lat_coord.points[:,0] - moc_lat).argmin())
     idx = [slice(None)] * cube.ndim
     idx[lat_dim] = lat_idx
     cube_lat = cube[tuple(idx)]
     # operation along depth at that latitude -> time series 
     depth_coord = cube.coord(var_name="depthw")
     moc = cube_lat.collapsed(depth_coord, operation)
+    # remove the len-1 x dimension
+    moc = iris.util.squeeze(moc)
     return moc
